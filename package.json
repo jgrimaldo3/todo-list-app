@@ -4,6 +4,7 @@
   "description": "A clean, minimalist To-Do List application built with vanilla JavaScript",
   "main": "index.html",
   "scripts": {
+    "build": "echo 'No build step required for static files'",
     "start": "live-server --port=3000",
     "deploy": "echo 'Deploy to Azure Static Web Apps'"
   },
