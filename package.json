@@ -1,0 +1,28 @@
+{
+  "name": "todo-list-app",
+  "version": "1.0.0",
+  "description": "A clean, minimalist To-Do List application built with vanilla JavaScript",
+  "main": "index.html",
+  "scripts": {
+    "start": "live-server --port=3000",
+    "deploy": "echo 'Deploy to Azure Static Web Apps'"
+  },
+  "keywords": [
+    "todo",
+    "task-manager",
+    "javascript",
+    "html",
+    "css",
+    "azure",
+    "static-web-app"
+  ],
+  "author": "Jose Grimaldo",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/todo-list-app.git"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

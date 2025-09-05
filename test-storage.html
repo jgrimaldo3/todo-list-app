@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Storage Smoke Test</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            max-width: 800px;
+        }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+        }
+        .pass {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .fail {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>Storage Module Smoke Test</h1>
+        <p>This will test the localStorage functionality of our Storage module.</p>
+        
+        <button onclick="runStorageTests()">Test Storage Only</button>
+        <button onclick="runTaskManagerTests()">Test TaskManager Only</button>
+        <button onclick="runUITests()">Test UI Only</button>
+        <button onclick="runAllTests()">Run All Tests</button>
+        <button onclick="clearResults()">Clear Results</button>
+        <button onclick="inspectStorage()">Inspect localStorage</button>
+        
+        <div id="results"></div>
+        
+        <!-- UI Testing Area -->
+        <div id="ui-test-area" style="margin-top: 30px; padding: 20px; border: 2px dashed #ccc; border-radius: 8px;">
+            <h3>UI Test Area (Live Demo)</h3>
+            <p>This simulates your actual app structure for UI testing:</p>
+            
+            <!-- Simulate the actual app HTML structure -->
+            <div style="max-width: 400px; margin: 20px 0;">
+                <input type="text" id="taskInput" placeholder="Add a new task..." style="width: 70%; padding: 8px;">
+                <button id="addTaskBtn" style="padding: 8px 16px;">Add</button>
+            </div>
+            
+            <ul id="taskList" style="list-style: none; padding: 0;">
+                <!-- Tasks will appear here during UI tests -->
+            </ul>
+            
+            <div id="emptyState" class="hidden" style="text-align: center; color: #999; padding: 20px;">
+                <p>No tasks yet. Add one above!</p>
+            </div>
+        </div>
+        
+        <h3>Manual Browser Test (from attachment):</h3>
+        <ol>
+            <li>Open DevTools → Application → Local Storage</li>
+            <li>In Console, run the test commands below:</li>
+        </ol>
+        <pre id="manualCommands">
+// Storage Tests
+Storage.saveTasks([{id: 'test', text: 'Test task', completed: false, createdAt: new Date()}]);
+Storage.loadTasks(); // should return the array
+Storage.clearAllTasks();
+
+// TaskManager Tests
+TaskManager.init();
+TaskManager.addTask("Buy groceries");
+TaskManager.addTask("Walk the dog");
+TaskManager.getAllTasks(); // should show 2 tasks
+TaskManager.toggleTask("task-id-here"); // use actual ID from getAllTasks
+TaskManager.deleteTask("task-id-here"); // use actual ID
+// UI Tests
+UI.init();
+UI.renderTasks([{id: 'ui-test', text: 'Test UI rendering', completed: false}]);
+UI.clearInput();
+UI.getInputValue();
+UI.toggleEmptyState(true); // Show empty state
+UI.toggleEmptyState(false); // Hide empty state
+        </pre>
+    </div>
+
+    <script src="storage.js"></script>
+    <script src="taskManager.js"></script>
+    <script src="ui.js"></script>
+    <script>
+        function log(message, isPass = true) {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `test-result ${isPass ? 'pass' : 'fail'}`;
+            div.textContent = message;
+            results.appendChild(div);
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+
+        function runAllTests() {
+            clearResults();
+            log('🧪 Running All Tests...');
+            runStorageTests();
+            runTaskManagerTests();
+            runUITests();
+        }
+        
+        function runStorageTests() {
+            if (document.getElementById('results').innerHTML === '') {
+                clearResults();
+                log('🧪 Starting Storage Module Tests...');
+            } else {
+                log('📦 Starting Storage Module Tests...');
+            }
+            
+            try {
+                // Test 1: Clear storage first
+                Storage.clearAllTasks();
+                log('✅ Storage Test 1: clearAllTasks() - No errors');
+                
+                // Test 2: Load from empty storage
+                const emptyTasks = Storage.loadTasks();
+                if (Array.isArray(emptyTasks) && emptyTasks.length === 0) {
+                    log('✅ Storage Test 2: loadTasks() returns empty array when no data');
+                } else {
+                    log('❌ Storage Test 2: loadTasks() should return empty array, got: ' + JSON.stringify(emptyTasks), false);
+                }
+                
+                // Test 3: Save sample tasks
+                const sampleTasks = [
+                    {
+                        id: 'storage-test-1',
+                        text: 'Storage test task 1',
+                        completed: false,
+                        createdAt: new Date('2025-09-04T10:00:00Z')
+                    },
+                    {
+                        id: 'storage-test-2',
+                        text: 'Storage test task 2',
+                        completed: true,
+                        createdAt: new Date('2025-09-04T11:00:00Z')
+                    }
+                ];
+                
+                Storage.saveTasks(sampleTasks);
+                log('✅ Storage Test 3: saveTasks() - No errors saving sample data');
+                
+                // Test 4: Load saved tasks
+                const loadedTasks = Storage.loadTasks();
+                if (Array.isArray(loadedTasks) && loadedTasks.length === 2) {
+                    log('✅ Storage Test 4: loadTasks() returns correct number of tasks');
+                    
+                    // Test 5: Verify task structure
+                    const task1 = loadedTasks[0];
+                    if (task1.id === 'storage-test-1' && task1.text === 'Storage test task 1' && !task1.completed) {
+                        log('✅ Storage Test 5: Task data integrity - basic properties correct');
+                    } else {
+                        log('❌ Storage Test 5: Task data corrupted: ' + JSON.stringify(task1), false);
+                    }
+                    
+                    // Test 6: Verify Date objects
+                    if (task1.createdAt instanceof Date) {
+                        log('✅ Storage Test 6: Date objects properly restored from storage');
+                    } else {
+                        log('❌ Storage Test 6: createdAt is not a Date object: ' + typeof task1.createdAt, false);
+                    }
+                    
+                } else {
+                    log('❌ Storage Test 4: loadTasks() returned wrong data: ' + JSON.stringify(loadedTasks), false);
+                }
+                
+                // Test 7: Clear storage again
+                Storage.clearAllTasks();
+                const clearedTasks = Storage.loadTasks();
+                if (Array.isArray(clearedTasks) && clearedTasks.length === 0) {
+                    log('✅ Storage Test 7: clearAllTasks() properly removes all data');
+                } else {
+                    log('❌ Storage Test 7: clearAllTasks() failed, still has data: ' + JSON.stringify(clearedTasks), false);
+                }
+                
+                log('📦 Storage tests completed!');
+                
+            } catch (error) {
+                log('❌ Storage test suite failed with error: ' + error.message, false);
+                console.error('Storage test error:', error);
+            }
+        }
+        
+        function runTaskManagerTests() {
+            log('⚙️ Starting TaskManager Tests...');
+            
+            try {
+                // Clear storage first
+                Storage.clearAllTasks();
+                
+                // Test 1: Initialize TaskManager
+                TaskManager.init();
+                if (Array.isArray(TaskManager.getAllTasks()) && TaskManager.getAllTasks().length === 0) {
+                    log('✅ TaskManager Test 1: init() loads empty tasks successfully');
+                } else {
+                    log('❌ TaskManager Test 1: init() failed to initialize properly', false);
+                }
+                
+                // Test 2: Add a task
+                const task1 = TaskManager.addTask("Test task from TaskManager");
+                if (task1 && task1.id && task1.text === "Test task from TaskManager" && !task1.completed) {
+                    log('✅ TaskManager Test 2: addTask() creates task with proper structure');
+                } else {
+                    log('❌ TaskManager Test 2: addTask() failed: ' + JSON.stringify(task1), false);
+                }
+                
+                // Test 3: Verify task was saved to storage
+                const allTasks = TaskManager.getAllTasks();
+                if (allTasks.length === 1 && allTasks[0].text === "Test task from TaskManager") {
+                    log('✅ TaskManager Test 3: Task properly added to internal array');
+                } else {
+                    log('❌ TaskManager Test 3: Task not found in array: ' + JSON.stringify(allTasks), false);
+                }
+                
+                // Test 4: Add another task
+                const task2 = TaskManager.addTask("Second test task");
+                if (TaskManager.getAllTasks().length === 2) {
+                    log('✅ TaskManager Test 4: Multiple tasks can be added');
+                } else {
+                    log('❌ TaskManager Test 4: Failed to add second task', false);
+                }
+                
+                // Test 5: Toggle task completion
+                TaskManager.toggleTask(task1.id);
+                const toggledTask = TaskManager.getTaskById(task1.id);
+                if (toggledTask && toggledTask.completed === true) {
+                    log('✅ TaskManager Test 5: toggleTask() marks task as completed');
+                } else {
+                    log('❌ TaskManager Test 5: toggleTask() failed: ' + JSON.stringify(toggledTask), false);
+                }
+                
+                // Test 6: Toggle back
+                TaskManager.toggleTask(task1.id);
+                const toggledBackTask = TaskManager.getTaskById(task1.id);
+                if (toggledBackTask && toggledBackTask.completed === false) {
+                    log('✅ TaskManager Test 6: toggleTask() can toggle back to incomplete');
+                } else {
+                    log('❌ TaskManager Test 6: toggle back failed: ' + JSON.stringify(toggledBackTask), false);
+                }
+                
+                // Test 7: Get task by ID
+                const foundTask = TaskManager.getTaskById(task2.id);
+                if (foundTask && foundTask.text === "Second test task") {
+                    log('✅ TaskManager Test 7: getTaskById() finds correct task');
+                } else {
+                    log('❌ TaskManager Test 7: getTaskById() failed: ' + JSON.stringify(foundTask), false);
+                }
+                
+                // Test 8: Delete a task
+                TaskManager.deleteTask(task1.id);
+                if (TaskManager.getAllTasks().length === 1 && !TaskManager.getTaskById(task1.id)) {
+                    log('✅ TaskManager Test 8: deleteTask() removes task successfully');
+                } else {
+                    log('❌ TaskManager Test 8: deleteTask() failed', false);
+                }
+                
+                // Test 9: Clear all tasks
+                TaskManager.clearAllTasks();
+                if (TaskManager.getAllTasks().length === 0) {
+                    log('✅ TaskManager Test 9: clearAllTasks() removes all tasks');
+                } else {
+                    log('❌ TaskManager Test 9: clearAllTasks() failed', false);
+                }
+                
+                // Test 10: Verify storage is also cleared
+                const storageAfterClear = Storage.loadTasks();
+                if (storageAfterClear.length === 0) {
+                    log('✅ TaskManager Test 10: clearAllTasks() also clears storage');
+                } else {
+                    log('❌ TaskManager Test 10: Storage not cleared: ' + JSON.stringify(storageAfterClear), false);
+                }
+                
+                log('⚙️ TaskManager tests completed!');
+                
+            } catch (error) {
+                log('❌ TaskManager test suite failed with error: ' + error.message, false);
+                console.error('TaskManager test error:', error);
+            }
+        }
+        
+        function runUITests() {
+            log('🎨 Starting UI Tests...');
+            
+            try {
+                // Test 1: Initialize UI
+                const initResult = UI.init();
+                if (initResult) {
+                    log('✅ UI Test 1: init() found all DOM elements');
+                } else {
+                    log('❌ UI Test 1: init() failed to find DOM elements', false);
+                    return; // Can't continue without DOM elements
+                }
+                
+                // Test 2: Empty state
+                UI.toggleEmptyState(true);
+                const emptyState = document.getElementById('emptyState');
+                if (emptyState && !emptyState.classList.contains('hidden')) {
+                    log('✅ UI Test 2: toggleEmptyState(true) shows empty state');
+                } else {
+                    log('❌ UI Test 2: toggleEmptyState(true) failed', false);
+                }
+                
+                // Test 3: Hide empty state
+                UI.toggleEmptyState(false);
+                if (emptyState && emptyState.classList.contains('hidden')) {
+                    log('✅ UI Test 3: toggleEmptyState(false) hides empty state');
+                } else {
+                    log('❌ UI Test 3: toggleEmptyState(false) failed', false);
+                }
+                
+                // Test 4: Input value functions
+                const testInput = 'Test input value';
+                document.getElementById('taskInput').value = testInput;
+                const retrievedValue = UI.getInputValue();
+                if (retrievedValue === testInput) {
+                    log('✅ UI Test 4: getInputValue() retrieves correct value');
+                } else {
+                    log('❌ UI Test 4: getInputValue() returned: "' + retrievedValue + '"', false);
+                }
+                
+                // Test 5: Clear input
+                UI.clearInput();
+                const clearedValue = UI.getInputValue();
+                if (clearedValue === '') {
+                    log('✅ UI Test 5: clearInput() clears the input field');
+                } else {
+                    log('❌ UI Test 5: clearInput() failed, value: "' + clearedValue + '"', false);
+                }
+                
+                // Test 6: Button state
+                UI.setAddButtonState(false);
+                const addBtn = document.getElementById('addTaskBtn');
+                if (addBtn && addBtn.disabled) {
+                    log('✅ UI Test 6: setAddButtonState(false) disables button');
+                } else {
+                    log('❌ UI Test 6: setAddButtonState(false) failed', false);
+                }
+                
+                // Test 7: Enable button
+                UI.setAddButtonState(true);
+                if (addBtn && !addBtn.disabled) {
+                    log('✅ UI Test 7: setAddButtonState(true) enables button');
+                } else {
+                    log('❌ UI Test 7: setAddButtonState(true) failed', false);
+                }
+                
+                // Test 8: Render tasks
+                const sampleTasks = [
+                    {id: 'ui-test-1', text: 'UI Test Task 1', completed: false},
+                    {id: 'ui-test-2', text: 'UI Test Task 2', completed: true},
+                    {id: 'ui-test-3', text: 'UI Test Task 3', completed: false}
+                ];
+                
+                UI.renderTasks(sampleTasks);
+                const taskList = document.getElementById('taskList');
+                const renderedTasks = taskList.querySelectorAll('.task-item');
+                
+                if (renderedTasks.length === 3) {
+                    log('✅ UI Test 8: renderTasks() creates correct number of task elements');
+                } else {
+                    log('❌ UI Test 8: renderTasks() created ' + renderedTasks.length + ' tasks, expected 3', false);
+                }
+                
+                // Test 9: Task element structure
+                const firstTask = renderedTasks[0];
+                const checkbox = firstTask.querySelector('.task-checkbox');
+                const taskText = firstTask.querySelector('.task-text');
+                const deleteBtn = firstTask.querySelector('.delete-btn');
+                
+                if (checkbox && taskText && deleteBtn) {
+                    log('✅ UI Test 9: createTaskElement() creates proper task structure');
+                } else {
+                    log('❌ UI Test 9: createTaskElement() missing elements', false);
+                }
+                
+                // Test 10: Task completion state
+                const completedTask = taskList.querySelector('[data-task-id="ui-test-2"]');
+                const completedCheckbox = completedTask ? completedTask.querySelector('.task-checkbox') : null;
+                
+                if (completedTask && completedTask.classList.contains('completed') && completedCheckbox && completedCheckbox.checked) {
+                    log('✅ UI Test 10: Completed tasks render with correct state');
+                } else {
+                    log('❌ UI Test 10: Completed task state incorrect', false);
+                }
+                
+                // Test 11: Update task element
+                const updatedTask = {id: 'ui-test-1', text: 'Updated Task Text', completed: true};
+                UI.updateTaskElement('ui-test-1', updatedTask);
+                
+                const updatedElement = taskList.querySelector('[data-task-id="ui-test-1"]');
+                const updatedCheckbox = updatedElement ? updatedElement.querySelector('.task-checkbox') : null;
+                const updatedText = updatedElement ? updatedElement.querySelector('.task-text') : null;
+                
+                if (updatedCheckbox && updatedCheckbox.checked && updatedText && updatedText.textContent === 'Updated Task Text') {
+                    log('✅ UI Test 11: updateTaskElement() updates task correctly');
+                } else {
+                    log('❌ UI Test 11: updateTaskElement() failed', false);
+                }
+                
+                // Test 12: Remove task element
+                UI.removeTaskElement('ui-test-3');
+                
+                // Wait for animation to complete, then check
+                setTimeout(() => {
+                    const remainingTasks = taskList.querySelectorAll('.task-item');
+                    if (remainingTasks.length === 2) {
+                        log('✅ UI Test 12: removeTaskElement() removes task from DOM');
+                    } else {
+                        log('❌ UI Test 12: removeTaskElement() failed, ' + remainingTasks.length + ' tasks remain', false);
+                    }
+                    
+                    log('🎨 UI tests completed!');
+                }, 400); // Wait for removal animation
+                
+            } catch (error) {
+                log('❌ UI test suite failed with error: ' + error.message, false);
+                console.error('UI test error:', error);
+            }
+        }
+        
+        function inspectStorage() {
+            const key = Storage.STORAGE_KEY;
+            const raw = localStorage.getItem(key);
+            
+            clearResults();
+            log('🔍 Storage Inspection:');
+            log(`Storage Key: ${key}`);
+            log(`Raw Value: ${raw || '(empty)'}`);
+            
+            if (raw) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    log(`Parsed Data: ${JSON.stringify(parsed, null, 2)}`);
+                } catch (e) {
+                    log('❌ Error parsing stored data: ' + e.message, false);
+                }
+            }
+        }
+        
+        // Auto-run tests when page loads
+        window.addEventListener('load', () => {
+            setTimeout(runAllTests, 500);
+        });
+    </script>
+</body>
+</html>

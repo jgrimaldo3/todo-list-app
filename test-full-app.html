@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do App - Full Functionality Test</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+        .test-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #495057;
+        }
+        .test-result {
+            margin: 5px 0;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .info { color: #007bff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>To-Do List App - Full Test</h1>
+            <p>Testing all functionality: Add, Toggle, Delete, Persistence</p>
+        </header>
+
+        <main>
+            <!-- Input Section -->
+            <section class="input-section">
+                <div class="input-group">
+                    <input 
+                        type="text" 
+                        id="taskInput" 
+                        placeholder="Add a new task..." 
+                        maxlength="500"
+                    >
+                    <button id="addTaskBtn" type="button">Add</button>
+                </div>
+            </section>
+
+            <!-- Test Results -->
+            <div class="test-section">
+                <div class="test-title">🧪 Automated Tests</div>
+                <button onclick="runAutomatedTests()" style="margin-bottom: 10px;">Run All Tests</button>
+                <div id="testResults"></div>
+            </div>
+
+            <!-- Task List -->
+            <section class="task-list-section">
+                <ul id="taskList" class="task-list"></ul>
+                <div id="emptyState" class="empty-state">
+                    <p>No tasks yet. Add one above!</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Load all modules -->
+    <script src="storage.js"></script>
+    <script src="taskManager.js"></script>
+    <script src="ui.js"></script>
+    <script src="app.js"></script>
+
+    <script>
+        // Automated test suite
+        function runAutomatedTests() {
+            const results = document.getElementById('testResults');
+            results.innerHTML = '<div class="test-result info">🔄 Running tests...</div>';
+            
+            const tests = [];
+            
+            try {
+                // Test 1: Add a task
+                tests.push('🎯 Testing Add Task...');
+                const testTask = 'Test Task ' + Date.now();
+                const beforeCount = TaskManager.getAllTasks().length;
+                TaskManager.addTask(testTask);
+                const afterCount = TaskManager.getAllTasks().length;
+                
+                if (afterCount === beforeCount + 1) {
+                    tests.push('✅ Add Task: SUCCESS');
+                } else {
+                    tests.push('❌ Add Task: FAILED');
+                }
+                
+                // Test 2: Get the added task
+                const tasks = TaskManager.getAllTasks();
+                const addedTask = tasks.find(t => t.text === testTask);
+                
+                if (addedTask) {
+                    tests.push('✅ Task Retrieval: SUCCESS');
+                    
+                    // Test 3: Toggle task
+                    const beforeComplete = addedTask.completed;
+                    TaskManager.toggleTask(addedTask.id);
+                    const afterTask = TaskManager.getTask(addedTask.id);
+                    
+                    if (afterTask && afterTask.completed !== beforeComplete) {
+                        tests.push('✅ Toggle Task: SUCCESS');
+                    } else {
+                        tests.push('❌ Toggle Task: FAILED');
+                    }
+                    
+                    // Test 4: Delete task
+                    TaskManager.deleteTask(addedTask.id);
+                    const deletedTask = TaskManager.getTask(addedTask.id);
+                    
+                    if (!deletedTask) {
+                        tests.push('✅ Delete Task: SUCCESS');
+                    } else {
+                        tests.push('❌ Delete Task: FAILED');
+                    }
+                } else {
+                    tests.push('❌ Task Retrieval: FAILED');
+                }
+                
+                // Test 5: Storage persistence
+                tests.push('🎯 Testing Storage Persistence...');
+                const persistTest = 'Persist Test ' + Date.now();
+                TaskManager.addTask(persistTest);
+                
+                // Simulate page reload by re-initializing
+                TaskManager.init();
+                const persistedTasks = TaskManager.getAllTasks();
+                const foundPersisted = persistedTasks.find(t => t.text === persistTest);
+                
+                if (foundPersisted) {
+                    tests.push('✅ Storage Persistence: SUCCESS');
+                    // Clean up
+                    TaskManager.deleteTask(foundPersisted.id);
+                } else {
+                    tests.push('❌ Storage Persistence: FAILED');
+                }
+                
+                // Test 6: UI Rendering
+                tests.push('🎯 Testing UI Rendering...');
+                const uiTestTask = 'UI Test ' + Date.now();
+                TaskManager.addTask(uiTestTask);
+                App.render();
+                
+                // Check if task appears in DOM
+                const taskElements = document.querySelectorAll('.task-item');
+                const foundInUI = Array.from(taskElements).some(el => 
+                    el.textContent.includes(uiTestTask)
+                );
+                
+                if (foundInUI) {
+                    tests.push('✅ UI Rendering: SUCCESS');
+                } else {
+                    tests.push('❌ UI Rendering: FAILED');
+                }
+                
+                // Clean up UI test
+                const uiTask = TaskManager.getAllTasks().find(t => t.text === uiTestTask);
+                if (uiTask) TaskManager.deleteTask(uiTask.id);
+                App.render();
+                
+                tests.push('');
+                tests.push('🎉 All tests completed!');
+                tests.push('💡 Try adding tasks manually using the input above');
+                
+            } catch (error) {
+                tests.push('❌ Test Error: ' + error.message);
+            }
+            
+            // Display results
+            results.innerHTML = tests.map(test => 
+                `<div class="test-result ${getTestClass(test)}">${test}</div>`
+            ).join('');
+        }
+        
+        function getTestClass(test) {
+            if (test.includes('✅')) return 'success';
+            if (test.includes('❌')) return 'error';
+            if (test.includes('🎯') || test.includes('💡')) return 'info';
+            return '';
+        }
+        
+        // Auto-run tests when page loads
+        window.addEventListener('load', () => {
+            setTimeout(runAutomatedTests, 1000);
+        });
+    </script>
+</body>
+</html>
